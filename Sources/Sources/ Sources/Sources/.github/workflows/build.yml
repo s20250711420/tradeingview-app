@@ -1,0 +1,46 @@
+name: Build macOS App
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile ProTerminal.app & Zip
+        run: |
+          mkdir -p ProTerminal.app/Contents/MacOS
+          swiftc Sources/*.swift -o ProTerminal.app/Contents/MacOS/ProTerminal -framework SwiftUI -framework Charts -target arm64-apple-macosx13.0
+          cat <<EOF > ProTerminal.app/Contents/Info.plist
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://apple.com">
+          <plist version="1.0">
+          <dict>
+              <key>CFBundleExecutable</key>
+              <string>ProTerminal</string>
+              <key>CFBundleIdentifier</key>
+              <string>com.proterminal.macos</string>
+              <key>CFBundleName</key>
+              <string>ProTerminal</string>
+              <key>CFBundlePackageType</key>
+              <string>APPL</string>
+              <key>CFBundleShortVersionString</key>
+              <string>1.0.0</string>
+              <key>LSMinimumSystemVersion</key>
+              <string>13.0</string>
+              <key>NSHighResolutionCapable</key>
+              <true/>
+          </dict>
+          </plist>
+          EOF
+          zip -r ProTerminal-macOS.zip ProTerminal.app
+
+      - name: Upload Compiled Mac App Zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: ProTerminal-macOS
+          path: ProTerminal-macOS.zip
